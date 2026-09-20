@@ -331,6 +331,24 @@ test('muted control characters with prompt', function () {
   assert.strictEqual(ms2._hadControl, true)
 })
 
+test('muted CSI redraw with prompt mid-chunk masks secret (read#34)', function () {
+  // Readline _refreshLine after backspace: cursor home + clear + prompt + buffer
+  var ms = new MS({ replace: '*', prompt: 'Password: ' })
+  var str = new PassThrough()
+  ms.pipe(str)
+
+  var expect = []
+  str.on('data', function (c) {
+    expect.push(String(c))
+  })
+
+  ms.mute()
+  ms.write('\u001b[1G\u001b[2KPassword: secr')
+  assert.strictEqual(expect.length, 1)
+  assert.strictEqual(expect[0], '\u001b[1G\u001b[2KPassword: ****')
+  assert.strictEqual(ms._hadControl, true)
+})
+
 test('end method with muted and replace', function (t, done) {
   var ms = new MS({ replace: '*' })
   var str = new PassThrough()
